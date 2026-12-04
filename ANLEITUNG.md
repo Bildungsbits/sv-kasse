@@ -9,6 +9,7 @@ Kassensystem für die Schülervertretung. Läuft auf Cloudflare (Worker + D1-Dat
 3. Verkaufen: Artikel antippen → *Bezahlen* → Betrag wählen, optional **SV-Spende** (Mehrbetrag) → *Verkauf buchen*.
 4. Fehler? *Verkäufe* → *Stornieren* (mit Grund; der Bestand wird zurückgebucht).
 5. Pausenende: *Kasse abschließen* → Bargeld zählen → die Differenz zum Soll wird angezeigt → **PDF-Kassenbericht** herunterladen. Danach ist der Code ungültig.
+6. Nächste Pause mit demselben Geld: Admin → *Schichten* → bei der geschlossenen Schicht *+ Folgeschicht*. Der gezählte Kassenbestand ist als Startbetrag schon eingetragen und lässt sich anpassen (z. B. nach einer Geldentnahme).
 
 ### Wenn das Internet ausfällt
 

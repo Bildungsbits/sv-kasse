@@ -411,7 +411,8 @@ function DeleteProject(props: { project: ProjectRow; onClose: () => void; onDone
 function Shifts({ pid, readOnly }: PW) {
   const fail = useAuthGuard();
   const [rows, setRows] = useState<ShiftRow[] | null>(null);
-  const [create, setCreate] = useState(false);
+  // false = kein Dialog, null = neue Schicht ohne Vorgänger, sonst die vorhergehende Schicht
+  const [create, setCreate] = useState<ShiftRow | null | false>(false);
   const [created, setCreated] = useState<{ name: string; code: string } | null>(null);
   const [closeFor, setCloseFor] = useState<ShiftRow | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -449,7 +450,7 @@ function Shifts({ pid, readOnly }: PW) {
           <small>Kassenschichten hier anlegen und den Kassencode an das Verkaufsteam geben.</small>
         </div>
         {!readOnly && (
-          <button class="btn primary" onClick={() => setCreate(true)}>
+          <button class="btn primary" onClick={() => setCreate(null)}>
             + Neue Schicht
           </button>
         )}
@@ -482,6 +483,14 @@ function Shifts({ pid, readOnly }: PW) {
                       <b>{s.name}</b>
                       <br />
                       <small>{fmtDateTime(s.created_at)}</small>
+                      {/* steht beim Namen: rechts außen wäre der Button auf dem Tablet erst nach seitlichem Wischen sichtbar */}
+                      {!readOnly && s.status === "closed" && s.counted_cents != null && (
+                        <div style="margin-top:.4rem">
+                          <button class="btn sm nowrap" onClick={() => setCreate(s)}>
+                            + Folgeschicht
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <span class={`pill ${s.status === "open" ? "good" : s.status === "ready" ? "warn" : ""}`}>{s.status === "open" ? "offen" : s.status === "ready" ? "bereit" : "geschlossen"}</span>
@@ -517,9 +526,10 @@ function Shifts({ pid, readOnly }: PW) {
         )}
       </div>
 
-      {create && (
+      {create !== false && (
         <CreateShift
           pid={pid}
+          previous={create ?? undefined}
           onClose={() => setCreate(false)}
           onCreated={(name, code) => {
             setCreate(false);
@@ -554,10 +564,13 @@ function Shifts({ pid, readOnly }: PW) {
   );
 }
 
-function CreateShift(props: { pid: string; onClose: () => void; onCreated: (name: string, code: string) => void }) {
+function CreateShift(props: { pid: string; previous?: ShiftRow; onClose: () => void; onCreated: (name: string, code: string) => void }) {
   const fail = useAuthGuard();
+  const prev = props.previous;
+  // Bei einer Folgeschicht liegt das gezählte Geld der vorhergehenden Schicht in der Kasse
+  const carried = prev?.counted_cents ?? null;
   const [name, setName] = useState("");
-  const [start, setStart] = useState("");
+  const [start, setStart] = useState(carried == null ? "" : (carried / 100).toFixed(2).replace(".", ","));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const cents = parseEuro(start);
@@ -575,13 +588,18 @@ function CreateShift(props: { pid: string; onClose: () => void; onCreated: (name
     }
   }
   return (
-    <Modal title="Neue Kassenschicht" onClose={props.onClose}>
+    <Modal title={prev ? "Folgeschicht anlegen" : "Neue Kassenschicht"} onClose={props.onClose}>
       <form onSubmit={submit}>
+        {prev && (
+          <p class="muted" style="margin-top:0">
+            Baut auf „{prev.name}“ ({fmtDateTime(prev.created_at)}) auf.
+          </p>
+        )}
         <label class="field">
           <span>Name der Pause</span>
           <input type="text" autoFocus placeholder="z. B. 1. große Pause" value={name} maxLength={60} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
         </label>
-        <MoneyField label="Startbetrag (Wechselgeld in der Kasse)" value={start} onInput={setStart} hint="Bargeld, das zu Beginn in der Kasse liegt." />
+        <MoneyField label="Startbetrag (Wechselgeld in der Kasse)" value={start} onInput={setStart} hint={carried == null ? "Bargeld, das zu Beginn in der Kasse liegt." : `Übernommen: ${euro(carried)} gezählt beim Abschluss. Anpassen, falls Geld entnommen oder nachgelegt wurde.`} />
         <label class="field">
           <span>Code (optional)</span>
           <input type="text" placeholder="leer lassen = zufällig" value={code} maxLength={10} onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />

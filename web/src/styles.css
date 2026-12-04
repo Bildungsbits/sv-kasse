@@ -240,6 +240,8 @@ textarea:focus-visible,
   background: var(--brand);
   color: var(--brand-ink);
   padding: 0.6rem max(16px, env(safe-area-inset-left));
+  /* Tablet/Handy als App: die Seite reicht unter die Statusleiste, die Buttons müssen darunter liegen */
+  padding-top: calc(0.6rem + env(safe-area-inset-top));
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -305,7 +307,7 @@ textarea:focus-visible,
   }
   .cart {
     position: sticky;
-    top: 74px;
+    top: calc(74px + env(safe-area-inset-top));
   }
 }
 .stats {
@@ -614,7 +616,7 @@ tr.dim td:last-child {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   position: sticky;
-  top: 58px;
+  top: calc(58px + env(safe-area-inset-top));
   z-index: 15;
 }
 .tab {
@@ -642,6 +644,7 @@ tr.dim td:last-child {
   display: grid;
   place-items: center;
   padding: 12px;
+  padding-top: calc(12px + env(safe-area-inset-top));
   overflow: auto;
 }
 .modal {
@@ -649,7 +652,7 @@ tr.dim td:last-child {
   background: var(--surface);
   border-radius: 18px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
 }
